@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { tenantBypassOptions } from "../src/core/tenancyPlugin";
 import { createJob, createMilestone, registerCompany, startTestApp, type Session, type TestApp } from "./helpers";
 
 let app: TestApp;
@@ -77,7 +78,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
   });
 
   it("creates the company-owned Test Mode link and confirms only a valid signed webhook", async () => {
-    const payment = await app.models.Payment.findById(paymentId).setOptions({ skipTenant: true });
+    const payment = await app.models.Payment.findOne({ _id: paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions());
     expect(payment?.provider).toBe("razorpay-test");
     expect(payment?.providerSessionId).toBe(linkId);
     expect(payment?.externalPaymentUrl).toBe(`https://rzp.io/i/${paymentId}`);
@@ -85,7 +86,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
     const first = await sendWebhook("evt_roofora_paid_1", body);
     expect(first.status).toBe(200);
     expect(first.body.outcome).toBe("applied");
-    expect((await app.models.Payment.findById(paymentId).setOptions({ skipTenant: true }))?.status).toBe("succeeded");
+    expect((await app.models.Payment.findOne({ _id: paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions()))?.status).toBe("succeeded");
     expect(await app.models.LedgerEntry.collection.countDocuments({ paymentId: new app.mongoose.Types.ObjectId(paymentId) })).toBe(2);
     expect((await sendWebhook("evt_roofora_paid_1", body)).body.outcome).toBe("duplicate");
     expect(await app.models.LedgerEntry.collection.countDocuments({ paymentId: new app.mongoose.Types.ObjectId(paymentId) })).toBe(2);
@@ -102,7 +103,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
     const failed = await sendWebhook("evt_roofora_failed_1", failedPayload);
     expect(failed.status).toBe(200);
     expect(failed.body.outcome).toBe("applied");
-    const failedPayment = await app.models.Payment.findById(testPayment.paymentId).setOptions({ skipTenant: true });
+    const failedPayment = await app.models.Payment.findOne({ _id: testPayment.paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions());
     expect(failedPayment?.status).toBe("failed");
     expect(failedPayment?.failureReason).toBe("Test payment declined");
     expect(await app.models.LedgerEntry.collection.countDocuments({ paymentId: new app.mongoose.Types.ObjectId(testPayment.paymentId) })).toBe(0);
@@ -115,7 +116,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
     });
     expect(recovered.status).toBe(200);
     expect(recovered.body.outcome).toBe("applied");
-    expect((await app.models.Payment.findById(testPayment.paymentId).setOptions({ skipTenant: true }))?.status).toBe("succeeded");
+    expect((await app.models.Payment.findOne({ _id: testPayment.paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions()))?.status).toBe("succeeded");
     expect(await app.models.LedgerEntry.collection.countDocuments({ paymentId: new app.mongoose.Types.ObjectId(testPayment.paymentId) })).toBe(2);
   });
 
@@ -127,7 +128,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
       payload: { payment_link: { entity: { id: testPayment.linkId, reference_id: testPayment.paymentId, status: "paid", amount: 150000, amount_paid: 149900, currency: "INR" } } },
     });
     expect(mismatched.status).toBe(200);
-    const flaggedPayment = await app.models.Payment.findById(testPayment.paymentId).setOptions({ skipTenant: true });
+    const flaggedPayment = await app.models.Payment.findOne({ _id: testPayment.paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions());
     expect(flaggedPayment?.status).toBe("requested");
     expect(flaggedPayment?.flag).toBe("amount_mismatch");
     expect(await app.models.LedgerEntry.collection.countDocuments({ paymentId: new app.mongoose.Types.ObjectId(testPayment.paymentId) })).toBe(0);
@@ -138,7 +139,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
       payload: { payment_link: { entity: { id: testPayment.linkId, reference_id: testPayment.paymentId, status: "paid", amount: 150000, amount_paid: 150000, currency: "INR" } } },
     });
     expect(exact.status).toBe(200);
-    const settledPayment = await app.models.Payment.findById(testPayment.paymentId).setOptions({ skipTenant: true });
+    const settledPayment = await app.models.Payment.findOne({ _id: testPayment.paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions());
     expect(settledPayment?.status).toBe("succeeded");
     expect(settledPayment?.flag).toBeUndefined();
     expect(await app.models.LedgerEntry.collection.countDocuments({ paymentId: new app.mongoose.Types.ObjectId(testPayment.paymentId) })).toBe(2);
@@ -164,7 +165,7 @@ describe("Razorpay Test Mode company connections and webhooks", () => {
     const second = await sendRefund("evt_roofora_refund_2", "rfnd_roofora_2", 15000);
     expect(second.body.outcome).toBe("applied");
 
-    const payment = await app.models.Payment.findById(testPayment.paymentId).setOptions({ skipTenant: true });
+    const payment = await app.models.Payment.findOne({ _id: testPayment.paymentId, companyId: owner.companyId }).setOptions(tenantBypassOptions());
     expect(payment?.status).toBe("partially_refunded");
     expect(payment?.refundedCents).toBe(40000);
     expect(await app.mongoose.connection.collection("refunds").countDocuments({ paymentId: new app.mongoose.Types.ObjectId(testPayment.paymentId), status: "processed" })).toBe(2);

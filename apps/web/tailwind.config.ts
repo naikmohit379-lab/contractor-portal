@@ -15,8 +15,10 @@ const config: Config = {
         bad: "#ef6a5b",
       },
       fontFamily: {
-        display: ["var(--font-display)", "Impact", "sans-serif"],
-        sans: ["var(--font-body)", "system-ui", "sans-serif"],
+        // Condensed system faces retain the established heading treatment without
+        // requiring a Google Fonts download during the production build.
+        display: ["Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", "Impact", "sans-serif"],
+        sans: ["Arial", "Helvetica", "system-ui", "sans-serif"],
       },
       keyframes: {
         draw: { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } },

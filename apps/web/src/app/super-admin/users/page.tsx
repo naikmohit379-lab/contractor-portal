@@ -1,0 +1,2 @@
+import { ResourceList } from "@/components/super-admin/ResourceList";
+export default function UsersPage() { return <ResourceList title="Global users" endpoint="/users" searchPlaceholder="Search users by name or email" columns={[{ label: "Name", key: "name" }, { label: "Email", key: "email" }, { label: "Company", key: "company.name" }, { label: "Role", key: "role" }, { label: "Status", key: "status" }, { label: "Last login", key: "lastLoginAt" }]} />; }

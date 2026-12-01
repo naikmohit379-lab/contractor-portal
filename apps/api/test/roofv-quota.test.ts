@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { tenantBypassOptions } from "../src/core/tenancyPlugin";
 import { addUser, registerCompany, startTestApp, type TestApp } from "./helpers";
 
 process.env.ROOFV_API_KEY = "quota-integration-test-key";
@@ -95,13 +96,14 @@ describe("RoofV free quota endpoint", () => {
         // processReport runs after the request response. Wait for its final database
         // side effects too, so app.close() cannot disconnect Mongo while it is still
         // updating the job or creating the in-app notification.
-        const job = await app.models.Job.findById(jobId).setOptions({ skipTenant: true });
+        const job = await app.models.Job.findOne({ _id: jobId, companyId: owner.companyId }).setOptions(tenantBypassOptions());
         expect(job?.stage).toBe("measured");
         const { Notification } = await import("../src/models/Notification");
         const notifications = await Notification.countDocuments({
+          companyId: owner.companyId,
           userId: owner.userId,
           kind: "measurement.delivered",
-        }).setOptions({ skipTenant: true });
+        }).setOptions(tenantBypassOptions());
         expect(notifications).toBeGreaterThan(0);
       }, { timeout: 5_000 });
 

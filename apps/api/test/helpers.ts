@@ -15,7 +15,7 @@ export type Call = (method: string, path: string, o?: { token?: string; body?: u
  * Starts the real API against a real MongoDB (an in-memory replica set, which supports the transactions
  * payments use). Environment is set BEFORE the app is imported, because the app reads it at import time.
  */
-export async function startTestApp(options: { razorpayLinksEnabled?: boolean; razorpayApiEnabled?: boolean } = {}) {
+export async function startTestApp(options: { razorpayLinksEnabled?: boolean; razorpayApiEnabled?: boolean; platformAdminEnabled?: boolean } = {}) {
   const repl = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const uri = repl.getUri();
   const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "rd-test-files-"));
@@ -34,6 +34,9 @@ export async function startTestApp(options: { razorpayLinksEnabled?: boolean; ra
     STORAGE_DRIVER: "local",
     STORAGE_DIR: storageDir,
     EMAIL_PROVIDER: "log",
+    PLATFORM_ADMIN_ENABLED: options.platformAdminEnabled ? "true" : "false",
+    PLATFORM_ADMIN_JWT_SECRET: "integration-platform-secret-integration-platform-secret",
+    PLATFORM_ADMIN_MFA_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString("base64"),
   });
 
   const mongoose = (await import("mongoose")).default;

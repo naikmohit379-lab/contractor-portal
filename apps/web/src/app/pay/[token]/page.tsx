@@ -55,7 +55,7 @@ function PayPage() {
               </> : <>
                 {checkout.isError && <p role="alert" className="text-sm text-bad">{(checkout.error as Error).message}</p>}
                 <button className="btn btn-primary w-full" disabled={checkout.isPending || p.status === "pending"} onClick={() => checkout.mutate()}>{checkout.isPending ? "Opening secure checkout" : p.status === "failed" ? "Try again" : "Pay securely"}</button>
-                <p className="flex items-start gap-2 text-xs text-mist"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-ember" aria-hidden /> You enter your card or bank details on the payment processor's secure page. {p.company} and this site never see or store them.</p>
+                <p className="flex items-start gap-2 text-xs text-mist"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-ember" aria-hidden /> You enter your card or bank details on the payment processor&apos;s secure page. {p.company} and this site never see or store them.</p>
               </>}
             </div>
           )}

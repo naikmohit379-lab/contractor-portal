@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, FilePlus2, FileText, History, Trash2, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DOC_SLOPES, MARKER_KINDS, MARKER_LABELS, MAX_UPLOAD_BYTES, type DocumentDTO, type DocumentVersionDTO, type Marker } from "@roofdesk/shared";
 import { AuthImage } from "@/components/AuthImage";
 import { api, downloadFile, uploadFile } from "@/lib/api";
@@ -128,7 +128,7 @@ export function PhotosTab({ jobId }: { jobId: string }) {
   const syncing = useRef(false);
   const q = useQuery({ queryKey: ["jobs", jobId, "documents"], queryFn: () => api<{ items: DocumentDTO[] }>(`/jobs/${jobId}/documents`) });
 
-  async function refreshQueue() {
+  const refreshQueue = useCallback(async () => {
     if (!user?.id) { setQueue([]); return; }
     const items = await listOfflineUploads(jobId, user.id);
     setQueue((current) => {
@@ -140,9 +140,9 @@ export function PhotosTab({ jobId }: { jobId: string }) {
         message: previous.get(item.id)?.message,
       }));
     });
-  }
+  }, [jobId, user?.id]);
 
-  async function syncQueue() {
+  const syncQueue = useCallback(async () => {
     if (syncing.current || !navigator.onLine || !user?.id) return;
     syncing.current = true;
     setOnline(true);
@@ -166,7 +166,7 @@ export function PhotosTab({ jobId }: { jobId: string }) {
     } finally {
       syncing.current = false;
     }
-  }
+  }, [jobId, qc, refreshQueue, user?.id]);
 
   useEffect(() => {
     const onlineNow = () => setOnline(true);
@@ -177,11 +177,11 @@ export function PhotosTab({ jobId }: { jobId: string }) {
     window.addEventListener("online", onlineNow);
     window.addEventListener("offline", offlineNow);
     return () => { window.removeEventListener("online", onlineNow); window.removeEventListener("offline", offlineNow); };
-  }, [jobId, user?.id]);
+  }, [jobId, refreshQueue, user?.id]);
 
   useEffect(() => {
     if (online && queue.length) void syncQueue();
-  }, [online, queue.length, jobId]);
+  }, [online, queue.length, syncQueue]);
 
   async function upload(files: FileList | null) {
     if (!files?.length) return;

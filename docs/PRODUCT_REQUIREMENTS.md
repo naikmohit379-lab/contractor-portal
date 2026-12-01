@@ -102,7 +102,7 @@ Status terms: **Implemented** means code exists; **Partially implemented** means
 - **REQ-ACC-4 — Team invitations:** Invitees receive a single-use setup link and create their own password. **Implemented.**
 - **REQ-ACC-5 — Company roles:** Apply least privilege to owners, administrators, project managers, and operational users. **Partially implemented; role hierarchy is under product review.** Current code allows an Owner to invite another Owner, so it does not enforce the proposed single-owner rule.
 - **REQ-ACC-6 — Owner/delegation model:** Desired direction is one accountable Company Owner with optional delegated sub-owner/company-admin access. Exact permissions and whether to enforce exactly one Owner remain **open for approval**.
-- **REQ-ACC-7 — Platform-wide administration:** A Roofora Platform Admin who can access all companies is **not implemented** and remains a separate product/security decision. Do not confuse it with the company-scoped Admin Panel.
+- **REQ-ACC-7 — Platform-wide administration:** Separate platform administrator identities, MFA, backend RBAC, assigned-contractor scoping, administrator invitations/disablement, controlled read-only workspace access, platform audit records, and a separate `/super-admin` interface are **implemented locally in Phase 1**. They remain feature-flagged off and have not been deployment-verified. See [Super Admin Phase 1](SUPER_ADMIN_PHASE_1.md). Existing contractor Admin remains separate.
 - **REQ-ACC-8 — Operations Intern:** Available in the current product, but its ongoing necessity is **open for product confirmation**.
 
 ### 6.2 Jobs, stages, and documents
@@ -143,7 +143,7 @@ Status terms: **Implemented** means code exists; **Partially implemented** means
 
 - **REQ-ADM-1 — Company Admin Panel:** Show company-scoped activity and triage counts for authorized Owners/Admins. **Implemented as a read-only overview with links to existing workspaces.**
 - **REQ-ADM-2 — Direct admin editing:** Editing records, changing team roles, and approving financial actions from the Admin Panel is **not implemented**; those actions use their existing authorized workspaces.
-- **REQ-ADM-3 — Global Platform Admin:** Cross-company search and editing are **not part of this approved PRD revision**. Treat as a separate, pending security and product decision.
+- **REQ-ADM-3 — Roofora Super Admin:** A separate global console for read-only operational visibility and platform administrator/security management is **implemented locally; test and release verification pending**. Contractor business records are not editable from the global console; delegated administrators see only explicitly assigned contractor companies. Approved support access is read-only and temporary. Existing company Admin functionality is unchanged. See [Super Admin Phase 1](SUPER_ADMIN_PHASE_1.md).
 - **REQ-RPT-1 — Company reports:** Basic operational and payment summaries exist. **Partially implemented.**
 - **REQ-RPT-2 — Global search:** Search jobs/customer details and job documents within the active company. Operations users see only assigned jobs and their documents. **Implemented; searches are capped at eight jobs and eight files per query.**
 - **REQ-RPT-3 — Export jobs:** Large reporting exports as background jobs are **not implemented**.
@@ -169,7 +169,7 @@ Status terms: **Implemented** means code exists; **Partially implemented** means
 - Production monitoring workflow has successful scheduled runs (latest recorded #136 on `main`, 2026-11-11); configure and confirm failure notifications.
 - Atlas Free tier has no managed Cloud Backup. Manual backup scripts exist; an encrypted off-device backup and restore rehearsal are **not confirmed**. The restore drill was previously deferred by the project owner and remains deferred unless they resume it.
 - Load, availability, measurement accuracy, and business success targets have not been established through production measurements or load tests.
-- Admin MFA/SSO, sensitive-field encryption, file malware scanning, and comprehensive privacy export/deletion controls are **not implemented**.
+- Platform administrator MFA and separate platform sessions are **implemented locally but not deployment-verified**; contractor-user MFA/SSO, file malware scanning, and comprehensive privacy export/deletion controls are **not implemented**. See [Super Admin Phase 1](SUPER_ADMIN_PHASE_1.md) for test blockers and remaining release checks.
 
 ## 9. Roadmap
 
@@ -187,12 +187,12 @@ Status terms: **Implemented** means code exists; **Partially implemented** means
 - Supplier API/EDI and invoice-line extraction.
 - Stronger offline/PWA support and additional document lifecycle tools.
 - Public partner APIs/webhooks, accounting integrations, and background report exports.
-- Broader administration features, including any cross-company Platform Admin, only after role boundaries and safeguards are agreed.
+- Additional platform administration behavior beyond the Phase 1 foundation remains subject to review; Phase 1 must pass its outstanding security, integration, browser, operational, and release checks before expansion.
 
 ## 10. Open decisions
 
 1. Confirm the company role design: one accountable Owner, optional delegated sub-owner/company admin, and Project Manager permissions. The current system does not enforce a single Owner.
-2. Decide whether a global Platform Admin should be built and define the permitted access, approvals, audit history, and emergency-access rules.
+2. Review and approve the implemented Phase 1 global admin boundaries, assigned-company access, MFA reset, audit retention, support access, and emergency-access policies before enabling the feature. See [Super Admin Phase 0](SUPER_ADMIN_PHASE_0.md) for the audit and [Super Admin Phase 1](SUPER_ADMIN_PHASE_1.md) for current implementation/test status.
 3. Confirm whether the Operations Intern role should remain a supported product role.
 4. Complete remaining contractor-owned Razorpay Link validation in staging, including failure/refund/retry/duplicate events, delivery logs, and written confirmation of the multi-company merchant-account model; Route approval and a platform-fee decision are not required for this MVP model.
 5. Define CA/counsel-approved tax, privacy, terms, and document requirements before claiming compliance.

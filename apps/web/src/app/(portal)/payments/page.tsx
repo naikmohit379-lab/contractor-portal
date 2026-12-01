@@ -58,7 +58,7 @@ export default function PaymentsPage() {
           <h2 id="rec" className="text-2xl font-bold">Reconciliation</h2>
           <div className="panel p-4 text-sm">
             {recon.isLoading && <p className="text-mist">Checking the ledger</p>}
-            {recon.data && recon.data.exceptions.length === 0 && <p className="text-ok">All {recon.data.checkedPayments} payments agree with the ledger. This compares our own records. Matching against the gateway's balance report is a later step.</p>}
+            {recon.data && recon.data.exceptions.length === 0 && <p className="text-ok">All {recon.data.checkedPayments} payments agree with the ledger. This compares our own records. Matching against the gateway&apos;s balance report is a later step.</p>}
             {recon.data && recon.data.exceptions.length > 0 && (
               <ul className="space-y-2">{recon.data.exceptions.map((e, i) => <li key={i} className="text-warn">{e.message} {e.jobId && <Link className="underline" href={`/jobs/${e.jobId}?tab=payments`}>Open job</Link>}</li>)}</ul>
             )}
@@ -69,7 +69,7 @@ export default function PaymentsPage() {
       <section aria-labelledby="all" className="space-y-3">
         <h2 id="all" className="text-2xl font-bold">All payments</h2>
         <ul className="panel divide-y divide-ink-600">
-          {q.data?.payments.length === 0 && <li className="p-4 text-sm text-mist">No payments yet. Request one from a job's Payments tab.</li>}
+          {q.data?.payments.length === 0 && <li className="p-4 text-sm text-mist">No payments yet. Request one from a job&apos;s Payments tab.</li>}
           {q.data?.payments.map((p) => (
             <li key={p.id}>
               <Link href={`/jobs/${p.jobId}?tab=payments`} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm hover:bg-ink-700">

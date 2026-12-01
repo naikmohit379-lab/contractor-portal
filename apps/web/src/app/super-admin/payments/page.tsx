@@ -1,0 +1,2 @@
+import { ResourceList } from "@/components/super-admin/ResourceList";
+export default function PaymentsPage() { return <ResourceList title="Contractor payment records" endpoint="/payments" columns={[{ label: "Contractor", key: "contractor.name" }, { label: "Project", key: "project.jobNumber" }, { label: "Description", key: "description" }, { label: "Amount (minor units)", key: "amountMinor" }, { label: "Currency", key: "currency" }, { label: "Status", key: "status" }, { label: "Provider", key: "provider" }, { label: "Created", key: "createdAt" }]} />; }

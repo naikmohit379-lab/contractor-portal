@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import { PASSWORD, addUser, createJob, registerCompany, startTestApp, type Session, type TestApp } from "./helpers";
+import { tenantBypassOptions } from "../src/core/tenancyPlugin";
 
 let app: TestApp;
 let a: Session;
@@ -56,7 +57,8 @@ describe("tenant isolation", () => {
   });
   it("makes a query without a tenant context fail loudly, and skipping must be explicit", async () => {
     await expect(app.models.Job.find()).rejects.toThrow(/Tenant context missing/);
-    expect((await app.models.Job.find().setOptions({ skipTenant: true })).length).toBeGreaterThanOrEqual(1);
+    await expect(app.models.Job.find().setOptions({ skipTenant: true })).rejects.toThrow(/tenantBypassOptions/);
+    expect((await app.models.Job.find().setOptions(tenantBypassOptions())).length).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -120,10 +122,10 @@ describe("authentication", () => {
     const unknown = await app.call("POST", "/auth/forgot-password", { body: { email: "unknown-reset@example.com" } });
     expect(active.status).toBe(200);
     expect(active.body).toEqual(unknown.body);
-    const token = await app.models.PasswordResetToken.findOne({ userId: a.userId }).setOptions({ skipTenant: true });
+    const token = await app.models.PasswordResetToken.findOne({ userId: a.userId }).setOptions(tenantBypassOptions());
     expect(token).toBeTruthy();
     expect(token!.tokenHash).toMatch(/^[a-f0-9]{64}$/);
-    const email = await app.models.EmailOutbox.findOne({ to: a.email, kind: "auth.password_reset" }).setOptions({ skipTenant: true });
+    const email = await app.models.EmailOutbox.findOne({ to: a.email, kind: "auth.password_reset" }).setOptions(tenantBypassOptions());
     expect(email?.status).toBe("sent");
     expect(email?.redactedText).not.toContain("/reset-password/");
   });

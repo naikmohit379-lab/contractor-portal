@@ -18,8 +18,12 @@
   },
   "pnpm": {
     "overrides": {
-      "postcss": "8.5.18",
-      "body-parser": "1.20.9"
+      "postcss": "8.5.23",
+      "body-parser": "1.20.9",
+      "qs": "6.16.1"
+    },
+    "patchedDependencies": {
+      "next@15.5.29": "patches/next@15.5.29.patch"
     }
   }
 }

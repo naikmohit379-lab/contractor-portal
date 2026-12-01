@@ -8,6 +8,7 @@ import { env } from "../../config/env";
 import { asyncHandler, requirePermission, validate } from "../../core/http";
 import { Company } from "../../models/Company";
 import { User } from "../../models/User";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { UserInvite } from "../../models/UserInvite";
 import { sendLinkEmail } from "../../core/mailer";
 
@@ -43,7 +44,7 @@ teamRouter.post(
       res.status(403).json({ error: { code: "owner_invite_forbidden", message: "Only an existing owner can invite another owner" } });
       return;
     }
-    if (await User.exists({ email }).setOptions({ skipTenant: true })) {
+    if (await User.exists({ email }).setOptions(tenantBypassOptions())) {
       res.status(409).json({ error: { code: "email_taken", message: "An account already uses this email address" } });
       return;
     }

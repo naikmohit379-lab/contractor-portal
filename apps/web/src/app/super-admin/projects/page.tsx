@@ -1,0 +1,2 @@
+import { ResourceList } from "@/components/super-admin/ResourceList";
+export default function ProjectsPage() { return <ResourceList title="Global projects" endpoint="/projects" searchPlaceholder="Search project, customer, or city" columns={[{ label: "Job", key: "jobNumber" }, { label: "Customer", key: "customerName" }, { label: "Address", key: "propertyAddress" }, { label: "Type", key: "type" }, { label: "Stage", key: "stage" }, { label: "Contractor", key: "contractor.name" }, { label: "Updated", key: "updatedAt" }]} />; }

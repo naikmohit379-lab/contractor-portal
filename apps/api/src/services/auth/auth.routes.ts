@@ -23,6 +23,9 @@ import { UserInvite } from "../../models/UserInvite";
 import { requestContext } from "../../core/context";
 import { sendLinkEmail } from "../../core/mailer";
 import { PasswordResetToken } from "../../models/PasswordResetToken";
+import { PlatformAdmin } from "../../models/PlatformAdmin";
+import { recordContractorActivity } from "../../core/audit";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 
 export const authRouter = Router();
 
@@ -61,7 +64,7 @@ authRouter.post(
   validate({ body: forgotPasswordSchema }),
   asyncHandler(async (req, res) => {
     const { email } = req.body;
-    const user = await User.findOne({ email }).select("_id companyId name status").setOptions({ skipTenant: true });
+    const user = await User.findOne({ email }).select("_id companyId name status").setOptions(tenantBypassOptions());
     // Use the same response for every email to avoid exposing which accounts exist.
     if (user?.status === "active") {
       const now = new Date();
@@ -95,7 +98,7 @@ authRouter.post(
     );
     if (!reset) throw new AppError(400, "reset_link_invalid", "This password reset link is invalid, expired, or already used");
 
-    const user = await User.findOne({ _id: reset.userId, status: "active" }).select("+passwordHash").setOptions({ skipTenant: true });
+    const user = await User.findOne({ _id: reset.userId, status: "active" }).select("+passwordHash").setOptions(tenantBypassOptions());
     if (!user) throw new AppError(400, "reset_link_invalid", "This password reset link is invalid, expired, or already used");
     user.passwordHash = await hashPassword(password);
     await user.save();
@@ -111,8 +114,9 @@ authRouter.post(
   validate({ body: registerSchema }),
   asyncHandler(async (req, res) => {
     const { companyName, name, email, password } = req.body;
-    const exists = await User.exists({ email }).setOptions({ skipTenant: true });
+    const exists = await User.exists({ email }).setOptions(tenantBypassOptions());
     if (exists) throw new AppError(409, "email_taken", "An account with this email already exists");
+    if (await PlatformAdmin.exists({ email })) throw new AppError(409, "email_taken", "An account with this email already exists");
 
     const company = await Company.create({
       name: companyName,
@@ -141,12 +145,12 @@ authRouter.post(
       { tokenHash: hashToken(token), acceptedAt: null, expiresAt: { $gt: new Date() } },
       { $set: { acceptedAt: new Date() } },
       { new: true },
-    ).setOptions({ skipTenant: true });
+    ).setOptions(tenantBypassOptions());
     if (!invite) throw new AppError(400, "invite_invalid", "This invitation is invalid, expired, or already used");
 
     try {
       await requestContext.run({ companyId: String(invite.companyId), userId: String(invite.createdBy), role: "admin" }, async () => {
-        if (await User.exists({ email: invite.email }).setOptions({ skipTenant: true })) {
+        if (await User.exists({ email: invite.email }).setOptions(tenantBypassOptions())) {
           throw new AppError(409, "email_taken", "An account already uses this email address");
         }
         await User.create({
@@ -174,7 +178,7 @@ authRouter.post(
   validate({ body: loginSchema }),
   asyncHandler(async (req, res) => {
     const { email, password } = req.body;
-    const user = await User.findOne({ email }).select("+passwordHash").setOptions({ skipTenant: true });
+    const user = await User.findOne({ email }).select("+passwordHash").setOptions(tenantBypassOptions());
     // Same error for unknown email and wrong password: do not reveal which accounts exist.
     const ok = user && user.status === "active" && (await verifyPassword(user.passwordHash, password));
     if (!user || !ok) throw new AppError(401, "invalid_credentials", "Email or password is incorrect");
@@ -183,6 +187,7 @@ authRouter.post(
     user.lastLoginAt = new Date();
     await user.save();
     const accessToken = await startSession(res, { id: user.id, companyId: user.companyId, role: user.role });
+    await recordContractorActivity({ companyId: user.companyId, actorId: user._id, action: "user.login", resourceType: "User", resourceId: user.id, ip: req.ip });
     res.json({ accessToken, user: toSessionUser(user, { id: company!.id, name: company!.name, settings: company!.settings }) });
   }),
 );
@@ -204,7 +209,7 @@ authRouter.post(
     }
     if (stored.expiresAt < new Date()) throw unauthenticated();
 
-    const user = await User.findById(stored.userId).setOptions({ skipTenant: true });
+    const user = await User.findById(stored.userId).setOptions(tenantBypassOptions());
     if (!user || user.status !== "active") throw unauthenticated();
 
     stored.revokedAt = new Date();
@@ -220,7 +225,10 @@ authRouter.post(
     const raw = req.cookies?.[REFRESH_COOKIE];
     if (raw) {
       const stored = await RefreshToken.findOne({ tokenHash: hashToken(raw) });
-      if (stored) await RefreshToken.updateMany({ family: stored.family, revokedAt: null }, { revokedAt: new Date() });
+      if (stored) {
+        await RefreshToken.updateMany({ family: stored.family, revokedAt: null }, { revokedAt: new Date() });
+        await recordContractorActivity({ companyId: stored.companyId, actorId: stored.userId, action: "user.logout", resourceType: "User", resourceId: stored.userId, ip: req.ip });
+      }
     }
     clearRefreshCookie(res);
     res.status(204).end();

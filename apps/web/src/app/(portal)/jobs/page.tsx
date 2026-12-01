@@ -6,7 +6,7 @@ import { Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldPath } from "react-hook-form";
 import { JOB_STAGES, JOB_TYPES, jobCreateSchema, type JobCreateInput, type JobDTO, type JobStage } from "@roofdesk/shared";
 import { StageBadge } from "@/components/portal/StageBadge";
 import { ApiError, api, post } from "@/lib/api";
@@ -44,7 +44,7 @@ function NewJobForm({ onDone }: { onDone: () => void }) {
     create.mutate({ ...values, property: { ...values.property, ...(latitude && longitude ? { coordinates: { lat: Number(latitude), lng: Number(longitude) } } : {}) } });
   };
 
-  const text = (name: any, label: string, props: Record<string, string> = {}, err?: string) => (
+  const text = (name: FieldPath<JobCreateInput>, label: string, props: Record<string, string> = {}, err?: string) => (
     <div>
       <label className="label" htmlFor={name}>{label}</label>
       <input id={name} className="field" {...props} {...register(name)} />

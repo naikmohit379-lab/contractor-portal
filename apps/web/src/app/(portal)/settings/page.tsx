@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GROUP_LABELS, JOB_STAGES, NOTIFICATION_GROUPS, STAGE_LABELS, type JobStageLabels, type NotificationGroup } from "@roofdesk/shared";
 import { api } from "@/lib/api";
@@ -38,6 +39,7 @@ export default function SettingsPage() {
   return (
     <div className="max-w-2xl space-y-6">
       <h1 className="text-4xl font-bold">{t("settings.title")}</h1>
+      {can("user:manage") && <section className="panel flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="text-xl font-bold">Staff access history</h2><p className="mt-1 text-sm text-mist">Review employee sign-ins, recorded updates, and Roofora support access to this company.</p></div><Link href="/settings/staff-access-history" className="rounded-lg border border-ink-500 px-4 py-2 text-sm font-semibold hover:bg-ink-700">View history</Link></section>}
       <section aria-labelledby="em" className="panel space-y-4 p-5">
         <div>
           <h2 id="em" className="text-2xl font-bold">{t("settings.emailTitle")}</h2>

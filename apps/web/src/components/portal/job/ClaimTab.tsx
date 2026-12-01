@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldPath, type Resolver } from "react-hook-form";
 import {
   CLAIM_STATUS_LABELS,
   CLAIM_TRANSITIONS,
@@ -25,7 +25,7 @@ function CreateClaim({ jobId }: { jobId: string }) {
   const qc = useQueryClient();
   // The form edits the deductible in dollars; it is converted to cents before it is sent.
   const form = useForm<ClaimCreateInput & { deductible: string }>({
-    resolver: zodResolver(claimCreateSchema.extend({ deductible: z.string().optional() }) as any),
+    resolver: zodResolver(claimCreateSchema.extend({ deductible: z.string().optional() })) as Resolver<ClaimCreateInput & { deductible: string }>,
     defaultValues: { deductible: "0" },
   });
   const create = useMutation({
@@ -36,7 +36,7 @@ function CreateClaim({ jobId }: { jobId: string }) {
     },
   });
   const { register, handleSubmit, formState: { errors } } = form;
-  const f = (name: any, label: string, props: Record<string, string> = {}, err?: string) => (
+  const f = (name: FieldPath<ClaimCreateInput & { deductible: string }>, label: string, props: Record<string, string> = {}, err?: string) => (
     <div>
       <label className="label" htmlFor={name}>{label}</label>
       <input id={name} className="field" {...props} {...register(name)} />
@@ -97,7 +97,7 @@ function StatusPanel({ jobId, claim }: { jobId: string; claim: ClaimDTO }) {
       ) : <p className="text-sm text-mist">This claim is closed.</p>}
       {pending && (
         <div className="panel space-y-3 p-4">
-          <p className="font-medium">Move claim to "{CLAIM_STATUS_LABELS[pending]}"</p>
+          <p className="font-medium">Move claim to &quot;{CLAIM_STATUS_LABELS[pending]}&quot;</p>
           {pending === "submitted" && <p className="text-sm text-mist">Submitting locks the current estimate version, so what the carrier sees cannot change.</p>}
           {needsAmount && (
             <div className="max-w-xs">

@@ -27,7 +27,7 @@ function CatalogEditor({ supplier }: { supplier: SupplierDTO }) {
 
   return (
     <div className="mt-4 space-y-3">
-      <p className="text-sm text-mist">Map our materials to this supplier's SKUs and prices. Purchase orders use these when you create them.</p>
+      <p className="text-sm text-mist">Map our materials to this supplier&apos;s SKUs and prices. Purchase orders use these when you create them.</p>
       {rows.map((r, i) => (
         <div key={i} className="grid gap-3 sm:grid-cols-[1.4fr_1fr_1.4fr_.8fr_auto]">
           <select aria-label="Material" className="field" value={r.materialKey} disabled={!editable} onChange={(e) => set(i, { materialKey: e.target.value })}>

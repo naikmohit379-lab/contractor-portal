@@ -26,6 +26,19 @@ describe("serializeRequestForLog", () => {
     });
     expect(JSON.stringify(result)).not.toMatch(/secret|signature/i);
   });
+
+  it("does not include invitation tokens submitted in the request body", () => {
+    const token = "synthetic-invitation-bearer-token-should-not-be-logged";
+    const result = serializeRequestForLog({
+      id: "request-invite",
+      method: "POST",
+      url: "/api/v1/super-admin/auth/accept-invite",
+      body: { token },
+    } as Parameters<typeof serializeRequestForLog>[0]);
+
+    expect(JSON.stringify(result)).not.toContain(token);
+    expect(result.url).toBe("/api/v1/super-admin/auth/accept-invite");
+  });
 });
 
 describe("serializeResponseForLog", () => {

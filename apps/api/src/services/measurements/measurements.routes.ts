@@ -11,6 +11,7 @@ import { AppError, notFound } from "../../core/errors";
 import { asyncHandler, requirePermission, validate } from "../../core/http";
 import { Job } from "../../models/Job";
 import { MeasurementReport } from "../../models/MeasurementReport";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { AuditLog } from "../../models/AuditLog";
 import { env } from "../../config/env";
 import { getProvider } from "./providers";
@@ -149,7 +150,7 @@ async function dispatchReport(report: any, address: string): Promise<void> {
 
 /** QStash delivery entry point. Claims each message and restores the tenant context from its report. */
 export async function processQueuedMeasurementReport(reportId: string, jobKey: string): Promise<"processed" | "duplicate" | "missing"> {
-  const query = MeasurementReport.findById(reportId).setOptions({ skipTenant: true });
+  const query = MeasurementReport.findById(reportId).setOptions(tenantBypassOptions());
   const record = await query;
   if (!record) return "missing";
   if (record.queueJobKey !== jobKey || record.status !== "processing") return "duplicate";
@@ -161,9 +162,9 @@ export async function processQueuedMeasurementReport(reportId: string, jobKey: s
     status: "processing",
     queueJobKey: jobKey,
     $or: [{ queueStartedAt: { $exists: false } }, { queueStartedAt: { $lte: staleBefore } }],
-  }, { $set: { queueStartedAt: new Date() } }).setOptions({ skipTenant: true });
+  }, { $set: { queueStartedAt: new Date() } }).setOptions(tenantBypassOptions());
   if (!claim.modifiedCount) {
-    const current = await MeasurementReport.findById(reportId).setOptions({ skipTenant: true });
+    const current = await MeasurementReport.findById(reportId).setOptions(tenantBypassOptions());
     if (!current || current.queueJobKey !== jobKey || current.status !== "processing") return "duplicate";
     // Ask QStash to retry after the current worker's lease can expire instead of acknowledging lost work.
     throw new Error("Measurement report is already being processed");

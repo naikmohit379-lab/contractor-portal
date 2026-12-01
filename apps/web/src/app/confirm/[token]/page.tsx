@@ -55,7 +55,7 @@ export default function ConfirmOrderPage() {
           </ul>
 
           {done ? (
-            <p role="status" className="rounded-md bg-ok/10 p-4 text-ok">Thank you. The order is now marked "{done.replace("_", " ")}" and the contractor has been updated.</p>
+            <p role="status" className="rounded-md bg-ok/10 p-4 text-ok">Thank you. The order is now marked &quot;{done.replace("_", " ")}&quot; and the contractor has been updated.</p>
           ) : o.status !== "sent" ? (
             <p className="rounded-md bg-ink-700 p-4 text-mist-strong">This order has already been answered (status: {o.status.replace("_", " ")}).</p>
           ) : (

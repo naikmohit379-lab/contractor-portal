@@ -7,6 +7,9 @@ const schema = z.object({
   MONGODB_URI: z.string().min(1),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
+  PLATFORM_ADMIN_ENABLED: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  PLATFORM_ADMIN_JWT_SECRET: z.string().optional(),
+  PLATFORM_ADMIN_MFA_ENCRYPTION_KEY: z.string().optional(),
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(30),
   // Payments: "mock" simulates a gateway locally; "stripe" uses hosted Stripe Checkout.
@@ -74,4 +77,10 @@ if (env.RAZORPAY_CREDENTIALS_ENCRYPTION_KEY && !/^[A-Za-z0-9+/]{43}=$/.test(env.
 }
 if (env.RAZORPAY_API_ENABLED && !env.RAZORPAY_CREDENTIALS_ENCRYPTION_KEY) {
   throw new Error("RAZORPAY_CREDENTIALS_ENCRYPTION_KEY is required when RAZORPAY_API_ENABLED=true");
+}
+if (env.PLATFORM_ADMIN_ENABLED && (!env.PLATFORM_ADMIN_JWT_SECRET || env.PLATFORM_ADMIN_JWT_SECRET.length < 32)) {
+  throw new Error("PLATFORM_ADMIN_ENABLED requires a PLATFORM_ADMIN_JWT_SECRET of at least 32 characters");
+}
+if (env.PLATFORM_ADMIN_ENABLED && (!env.PLATFORM_ADMIN_MFA_ENCRYPTION_KEY || !/^[A-Za-z0-9+/]{43}=$/.test(env.PLATFORM_ADMIN_MFA_ENCRYPTION_KEY))) {
+  throw new Error("PLATFORM_ADMIN_ENABLED requires a base64 32-byte PLATFORM_ADMIN_MFA_ENCRYPTION_KEY");
 }

@@ -8,6 +8,7 @@ import { AppError, notFound } from "../../core/errors";
 import { asyncHandler, validate } from "../../core/http";
 import { Company } from "../../models/Company";
 import { Payment } from "../../models/Payment";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { getPaymentProvider } from "./providers";
 import { applyProviderEvent } from "./service";
 
@@ -19,7 +20,7 @@ export const publicPaymentsRouter = Router();
 publicPaymentsRouter.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 
 async function byToken(token: string) {
-  const p = await Payment.findOne({ tokenHash: hashToken(token) }).setOptions({ skipTenant: true });
+  const p = await Payment.findOne({ tokenHash: hashToken(token) }).setOptions(tenantBypassOptions());
   if (!p) throw notFound("Payment link");
   return p;
 }

@@ -9,6 +9,7 @@ import { AuditLog } from "../../models/AuditLog";
 import { Company } from "../../models/Company";
 import { Job } from "../../models/Job";
 import { PurchaseOrder } from "../../models/PurchaseOrder";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { Supplier } from "../../models/Supplier";
 
 /** Link-based supplier confirmation. No login: the secret in the URL is the credential, so it is hashed at rest and rate limited. */
@@ -16,7 +17,7 @@ export const publicRouter = Router();
 publicRouter.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 40, standardHeaders: true, legacyHeaders: false }));
 
 async function loadByToken(token: string) {
-  const po = await PurchaseOrder.findOne({ confirmTokenHash: hashToken(token) }).setOptions({ skipTenant: true });
+  const po = await PurchaseOrder.findOne({ confirmTokenHash: hashToken(token) }).setOptions(tenantBypassOptions());
   if (!po) throw notFound("Order link");
   return po;
 }
@@ -27,8 +28,8 @@ publicRouter.get(
     const po = await loadByToken(req.params.token!);
     const [company, supplier, job] = await Promise.all([
       Company.findById(po.companyId),
-      Supplier.findById(po.supplierId).setOptions({ skipTenant: true }),
-      Job.findById(po.jobId).setOptions({ skipTenant: true }),
+      Supplier.findById(po.supplierId).setOptions(tenantBypassOptions()),
+      Job.findById(po.jobId).setOptions(tenantBypassOptions()),
     ]);
     res.json({
       poNumber: po.poNumber,
@@ -69,7 +70,7 @@ publicRouter.post(
     await po.save();
     await AuditLog.create({ companyId: po.companyId, action: "order.supplier_responded", entity: "PurchaseOrder", entityId: po._id, meta: { action }, ip: req.ip });
     touchJob(po.companyId, po.jobId, "orders");
-    const supplier = await Supplier.findById(po.supplierId).setOptions({ skipTenant: true });
+    const supplier = await Supplier.findById(po.supplierId).setOptions(tenantBypassOptions());
     await notify(po.companyId, {
       kind: action === "backorder" ? "order.backordered" : "order.confirmed",
       title: action === "backorder" ? `${supplier?.name ?? "Supplier"} backordered ${po.poNumber}` : `${supplier?.name ?? "Supplier"} confirmed ${po.poNumber}`,

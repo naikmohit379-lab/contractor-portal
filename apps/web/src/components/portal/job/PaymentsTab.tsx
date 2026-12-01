@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { MILESTONE_TYPES, PAYMENT_STATUS_LABELS, type MilestoneDTO, type MilestoneType, type PaymentDTO, type RefundDTO } from "@roofdesk/shared";
 import { NumInput } from "@/components/NumInput";
-import { ApiError, api, post } from "@/lib/api";
+import { api, post } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { centsToDollars, dollarsToCents, fmtDate, fmtDateTime, usd } from "@/lib/format";
 
@@ -25,7 +25,7 @@ function LinkBox({ url, emailedTo, onClose }: { url: string; emailedTo?: string;
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-2 rounded-md border border-ember/40 bg-ember/10 p-3 text-sm">
-      <p className="font-medium">{emailedTo ? `Emailed to ${emailedTo}. ` : "Send this link to the payer. "}It is shown once. They pay on the gateway's secure page.</p>
+      <p className="font-medium">{emailedTo ? `Emailed to ${emailedTo}. ` : "Send this link to the payer. "}It is shown once. They pay on the gateway&apos;s secure page.</p>
       <div className="flex flex-wrap gap-2">
         <input readOnly aria-label="Payment link" className="field flex-1" value={url} onFocus={(e) => e.currentTarget.select()} />
         <button className="btn btn-ghost" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>{copied ? "Copied" : "Copy"}</button>

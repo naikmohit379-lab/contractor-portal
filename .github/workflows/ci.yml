@@ -27,6 +27,7 @@ jobs:
       # Install strictly from the committed lockfile so CI uses the versions verified locally.
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm lint
 
       # The API tests run against a real MongoDB; this caches the binary they download.
       - uses: actions/cache@v4

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, BriefcaseBusiness, FileSignature, FileWarning, Settings2, ShieldAlert, Truck, Users, type LucideIcon } from "lucide-react";
+import { Activity, AlertTriangle, BriefcaseBusiness, FileWarning, Settings2, ShieldAlert, Truck, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { JobStage } from "@roofdesk/shared";
 import { api } from "@/lib/api";

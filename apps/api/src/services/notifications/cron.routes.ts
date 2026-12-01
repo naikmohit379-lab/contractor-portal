@@ -3,6 +3,7 @@ import { Router } from "express";
 import { env } from "../../config/env";
 import { requestContext } from "../../core/context";
 import { asyncHandler } from "../../core/http";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { Job } from "../../models/Job";
 import { Notification } from "../../models/Notification";
 import { OperationsTask } from "../../models/OperationsTask";
@@ -24,7 +25,7 @@ cronRouter.get("/reminders", asyncHandler(async (req, res) => {
   const now = new Date();
   const reminderDay = now.toISOString().slice(0, 10);
   const tasks = await OperationsTask.find({ status: { $in: ["open", "blocked"] }, dueAt: { $lte: now } })
-    .setOptions({ skipTenant: true }).sort({ dueAt: 1 }).limit(500)
+    .setOptions(tenantBypassOptions()).sort({ dueAt: 1 }).limit(500)
     .select("companyId jobId createdBy title dueAt").lean();
   let sent = 0;
   let alreadySent = 0;
@@ -32,11 +33,11 @@ cronRouter.get("/reminders", asyncHandler(async (req, res) => {
 
   for (const task of tasks) {
     const companyId = String((task as typeof task & { companyId: unknown }).companyId);
-    const job = await Job.findById(task.jobId).setOptions({ skipTenant: true }).select("companyId jobNumber assigneeIds").lean();
+    const job = await Job.findById(task.jobId).setOptions(tenantBypassOptions()).select("companyId jobNumber assigneeIds").lean();
     if (!job || String((job as typeof job & { companyId: unknown }).companyId) !== companyId) { skipped++; continue; }
     const recipientIds = [...new Set([String(task.createdBy), ...job.assigneeIds.map(String)])];
     const recipients = await User.find({ _id: { $in: recipientIds }, companyId, status: "active" })
-      .setOptions({ skipTenant: true }).select("_id").lean();
+      .setOptions(tenantBypassOptions()).select("_id").lean();
 
     await requestContext.run({ companyId, userId: String(task.createdBy), role: "admin" }, async () => {
       for (const recipient of recipients) {

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tenantBypassOptions } from "../src/core/tenancyPlugin";
 import { PASSWORD, addUser, createJob, createMilestone, lastSegment, registerCompany, startTestApp, stripeEvent, type Session, type TestApp } from "./helpers";
 
 let app: TestApp;
@@ -145,8 +146,8 @@ describe("refunds", () => {
 
 describe("ledger", () => {
   it("is append-only", async () => {
-    await expect(app.models.LedgerEntry.updateOne({}, { amountCents: 1 }).setOptions({ skipTenant: true })).rejects.toThrow(/append-only/);
-    const entry = await app.models.LedgerEntry.findOne().setOptions({ skipTenant: true });
+    await expect(app.models.LedgerEntry.updateOne({ companyId: s.companyId }, { amountCents: 1 }).setOptions(tenantBypassOptions())).rejects.toThrow(/append-only/);
+    const entry = await app.models.LedgerEntry.findOne({ companyId: s.companyId }).setOptions(tenantBypassOptions());
     entry!.amountCents = 1;
     await expect(entry!.save()).rejects.toThrow(/append-only/);
   });

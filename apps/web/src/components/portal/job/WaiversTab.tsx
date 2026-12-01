@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -66,7 +67,7 @@ function WaiverViewer({ jobId, waiverId }: { jobId: string; waiverId: string }) 
       {w.status === "signed" && (
         <div className="space-y-2">
           <p>Signed by <strong>{w.signerName}</strong> on {w.signedAt && fmtDateTime(w.signedAt)}</p>
-          {signatureImage && <img src={signatureImage} alt={`Signature of ${w.signerName}`} className="h-20 rounded bg-white" />}
+          {signatureImage && <Image unoptimized src={signatureImage} alt={`Signature of ${w.signerName}`} width={320} height={96} className="h-20 w-auto rounded bg-white" />}
           <p className={integrity === "valid" ? "text-ok" : "text-bad"}>
             {integrity === "valid" ? "Integrity check passed: this document has not been altered since signing." : "Integrity check FAILED: this record does not match its fingerprint."}
           </p>
@@ -177,7 +178,7 @@ function MilestoneCard({ jobId, m, parties, waivers, gating }: { jobId: string; 
       {bulk.isError && !needsTemplate && <p role="alert" className="mt-3 text-sm text-bad">{(bulk.error as Error).message}</p>}
       {skipped.length > 0 && <ul className="mt-3 text-sm text-mist">{skipped.map((s) => <li key={s.party}>{s.party}: {s.reason}</li>)}</ul>}
       {links && <div className="mt-4"><CopyLinks links={links} onClose={() => { setLinks(null); setSkipped([]); }} /></div>}
-      <p className="mt-3 text-xs text-mist">Each party's amount is its share of the payment, by contract amount.</p>
+      <p className="mt-3 text-xs text-mist">Each party&apos;s amount is its share of the payment, by contract amount.</p>
 
       {m.status === "pending" && can("payment:request") && (
         <div className="mt-4 space-y-2 border-t border-ink-600 pt-4">

@@ -2,6 +2,7 @@ import { wantsEmail, type NotificationDTO, type NotificationKind, type Role } fr
 import { env } from "../config/env";
 import { Notification } from "../models/Notification";
 import { User } from "../models/User";
+import { tenantBypassOptions } from "./tenancyPlugin";
 import { logger } from "./logger";
 import { sendEmail } from "./mailer";
 import { publish } from "./realtime";
@@ -35,7 +36,7 @@ export async function notify(companyId: unknown, n: NotifyInput): Promise<void> 
     if (n.userIds?.length) or.push({ _id: { $in: n.userIds } });
     if (or.length === 0) return;
 
-    const users = await User.find({ companyId: cid, status: "active", $or: or }).setOptions({ skipTenant: true });
+    const users = await User.find({ companyId: cid, status: "active", $or: or }).setOptions(tenantBypassOptions());
     const recipients = users.filter((u) => u.id !== n.excludeUserId);
     if (recipients.length === 0) return;
 

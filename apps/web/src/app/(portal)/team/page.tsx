@@ -55,6 +55,6 @@ export default function OperationsTeamPage() {
         {q.data.users.length === 0 && q.data.invitations.length === 0 && <p className="p-5 text-sm text-mist">No Operations Intern accounts yet.</p>}
       </>}
     </section>
-    <p className="text-xs text-mist">Project Managers can manage jobs and operational follow-ups. Operations Interns can only view assigned jobs and manage their internal tasks. Invitations do not grant Admin privileges; the API enforces each role's permissions.</p>
+    <p className="text-xs text-mist">Project Managers can manage jobs and operational follow-ups. Operations Interns can only view assigned jobs and manage their internal tasks. Invitations do not grant Admin privileges; the API enforces each role&apos;s permissions.</p>
   </div>;
 }

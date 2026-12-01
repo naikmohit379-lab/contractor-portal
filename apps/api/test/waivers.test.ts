@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tenantBypassOptions } from "../src/core/tenancyPlugin";
 import { addUser, createLegacyUsJob, createMilestone, lastSegment, registerCompany, startTestApp, type Session, type TestApp } from "./helpers";
 
 let app: TestApp;
@@ -82,7 +83,7 @@ describe("requesting and signing", () => {
 
 describe("a signed waiver is evidence", () => {
   it("cannot be changed through the application", async () => {
-    const w = await app.models.Waiver.findOne({ _id: waiverId }).setOptions({ skipTenant: true });
+    const w = await app.models.Waiver.findOne({ _id: waiverId, companyId: s.companyId }).setOptions(tenantBypassOptions());
     w!.amountCents = 1;
     await expect(w!.save()).rejects.toThrow(/immutable/);
   });

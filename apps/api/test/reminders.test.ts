@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { tenantBypassOptions } from "../src/core/tenancyPlugin";
 import { createJob, registerCompany, startTestApp, type Session, type TestApp } from "./helpers";
 
 let app: TestApp;
@@ -37,7 +38,7 @@ describe("scheduled overdue reminders", () => {
     expect(second.status).toBe(200);
     expect(second.body).toMatchObject({ ok: true, checked: 1, sent: 0, alreadySent: 1 });
 
-    const notifications = await Notification.find({ userId: owner.userId }).setOptions({ skipTenant: true });
+    const notifications = await Notification.find({ companyId: owner.companyId, userId: owner.userId }).setOptions(tenantBypassOptions());
     expect(notifications).toHaveLength(1);
     expect(notifications[0]).toMatchObject({
       kind: "operations.overdue_reminder",

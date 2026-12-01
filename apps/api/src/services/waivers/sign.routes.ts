@@ -9,6 +9,7 @@ import { AuditLog } from "../../models/AuditLog";
 import { Company } from "../../models/Company";
 import { Party } from "../../models/Party";
 import { Waiver } from "../../models/Waiver";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { computeDocHash, effectiveStatus } from "./shared";
 import { waiverTitle } from "./templates";
 
@@ -20,7 +21,7 @@ export const signRouter = Router();
 signRouter.use(rateLimit({ windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 
 async function byToken(token: string) {
-  const w = await Waiver.findOne({ tokenHash: hashToken(token) }).setOptions({ skipTenant: true });
+  const w = await Waiver.findOne({ tokenHash: hashToken(token) }).setOptions(tenantBypassOptions());
   if (!w) throw notFound("Signing link");
   return w;
 }
@@ -39,7 +40,7 @@ signRouter.get(
       await log(w, "waiver.viewed", req.ip);
       touchJob(w.companyId, w.jobId, "waivers", "milestones");
     }
-    const [company, party] = await Promise.all([Company.findById(w.companyId), Party.findById(w.partyId).setOptions({ skipTenant: true })]);
+    const [company, party] = await Promise.all([Company.findById(w.companyId), Party.findById(w.partyId).setOptions(tenantBypassOptions())]);
     const dto: PublicWaiverDTO = {
       title: waiverTitle(w.type as any),
       status: effectiveStatus(w),
@@ -71,7 +72,7 @@ signRouter.post(
   asyncHandler(async (req, res) => {
     const w = await byToken(req.params.token!);
     await assertOpen(w);
-    const party = await Party.findById(w.partyId).setOptions({ skipTenant: true });
+    const party = await Party.findById(w.partyId).setOptions(tenantBypassOptions());
 
     // Soft validation: flag for review rather than refuse, because a real signer may be an employee of the party.
     const needsReview: string[] = [];
@@ -112,7 +113,7 @@ signRouter.post(
     await w.save();
     await log(w, "waiver.declined", req.ip, { reason: req.body.reason });
     touchJob(w.companyId, w.jobId, "waivers", "milestones");
-    const party = await Party.findById(w.partyId).setOptions({ skipTenant: true });
+    const party = await Party.findById(w.partyId).setOptions(tenantBypassOptions());
     await notify(w.companyId, {
       kind: "waiver.declined",
       title: `${party?.name ?? "A party"} declined to sign a waiver`,

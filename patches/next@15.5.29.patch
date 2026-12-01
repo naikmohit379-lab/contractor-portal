@@ -1,0 +1,31 @@
+diff --git a/dist/build/utils.js b/dist/build/utils.js
+index 7e665b863da5ff4fcc0eccdef0987f6092e24ec0..7a8eab29f267818d63e3750db37bb2eb1a10003d 100644
+--- a/dist/build/utils.js
++++ b/dist/build/utils.js
+@@ -1219,7 +1219,25 @@ async function copyTracedFiles(dir, distDir, pageKeys, appPageKeys, tracingRoot,
+                 const symlink = await _fs.promises.readlink(tracedFilePath).catch(()=>null);
+                 if (symlink) {
+                     try {
+-                        await _fs.promises.symlink(symlink, fileOutputPath);
++                        if (process.platform === 'win32') {
++                            // pnpm's isolated node_modules uses directory junctions. Remap their
++                            // targets into the standalone tree so package-relative dependencies
++                            // continue resolving without requiring Windows symlink privileges.
++                            const targetPath = _path.default.isAbsolute(symlink) ? symlink : _path.default.resolve(_path.default.dirname(tracedFilePath), symlink);
++                            const standaloneTargetPath = _path.default.join(outputPath, _path.default.relative(tracingRoot, targetPath));
++                            const targetStats = await _fs.promises.stat(targetPath);
++                            const targetIsInsideTracingRoot = !_path.default.relative(tracingRoot, targetPath).startsWith('..') && !_path.default.isAbsolute(_path.default.relative(tracingRoot, targetPath));
++                            if (targetStats.isDirectory() && targetIsInsideTracingRoot) {
++                                await _fs.promises.mkdir(standaloneTargetPath, { recursive: true });
++                                await _fs.promises.symlink(standaloneTargetPath, fileOutputPath, 'junction');
++                            } else if (targetStats.isDirectory()) {
++                                await _fs.promises.cp(targetPath, fileOutputPath, { recursive: true, dereference: true, force: false, errorOnExist: true });
++                            } else {
++                                await _fs.promises.copyFile(targetPath, fileOutputPath);
++                            }
++                        } else {
++                            await _fs.promises.symlink(symlink, fileOutputPath);
++                        }
+                     } catch (e) {
+                         if (e.code !== 'EEXIST') {
+                             throw e;

@@ -6,6 +6,7 @@ import { normalizeStripeEvent, verifyStripeSignature, WebhookError } from "./pro
 import { isValidObjectId } from "mongoose";
 import { Company } from "../../models/Company";
 import { Payment } from "../../models/Payment";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { decryptRazorpaySecret, normalizeRazorpayEvent, verifyRazorpayWebhook } from "./razorpay";
 import { asyncHandler } from "../../core/http";
 
@@ -56,9 +57,9 @@ export const razorpayWebhookHandler: RequestHandler = asyncHandler(async (req, r
     const event = normalizeRazorpayEvent(payload, eventId);
     if (!event) return void res.json({ received: true, ignored: true });
     let payment: any;
-    if (isValidObjectId(event.internalPaymentId)) payment = await Payment.findOne({ _id: event.internalPaymentId, companyId: company._id }).setOptions({ skipTenant: true });
-    if (!payment && event.linkId) payment = await Payment.findOne({ providerSessionId: event.linkId, companyId: company._id }).setOptions({ skipTenant: true });
-    if (!payment && event.providerPaymentId) payment = await Payment.findOne({ providerPaymentIntentId: event.providerPaymentId, companyId: company._id }).setOptions({ skipTenant: true });
+    if (isValidObjectId(event.internalPaymentId)) payment = await Payment.findOne({ _id: event.internalPaymentId, companyId: company._id }).setOptions(tenantBypassOptions());
+    if (!payment && event.linkId) payment = await Payment.findOne({ providerSessionId: event.linkId, companyId: company._id }).setOptions(tenantBypassOptions());
+    if (!payment && event.providerPaymentId) payment = await Payment.findOne({ providerPaymentIntentId: event.providerPaymentId, companyId: company._id }).setOptions(tenantBypassOptions());
     if (!payment || payment.provider !== "razorpay-test") return void res.json({ received: true, outcome: "unmatched" });
     const amountCents = event.type === "refund_total" ? payment.refundedCents + (event.refundAmountPaise ?? 0) : event.type === "payment_succeeded" ? event.amountPaise : undefined;
     const outcome = await applyProviderEvent({

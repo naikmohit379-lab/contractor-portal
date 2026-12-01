@@ -7,6 +7,7 @@ import { notify, touchJob } from "../../core/notify";
 import { AuditLog } from "../../models/AuditLog";
 import { LedgerEntry } from "../../models/LedgerEntry";
 import { Payment } from "../../models/Payment";
+import { tenantBypassOptions } from "../../core/tenancyPlugin";
 import { PaymentMilestone } from "../../models/PaymentMilestone";
 import { ProviderEvent } from "../../models/ProviderEvent";
 import { Refund } from "../../models/Refund";
@@ -71,8 +72,8 @@ export type EventOutcome = "applied" | "duplicate" | "unmatched";
  */
 export async function applyProviderEvent(evt: NormalizedEvent): Promise<EventOutcome> {
   let found: any = null;
-  if (evt.paymentId && isValidObjectId(evt.paymentId)) found = await Payment.findById(evt.paymentId).setOptions({ skipTenant: true });
-  if (!found && evt.paymentIntentId) found = await Payment.findOne({ providerPaymentIntentId: evt.paymentIntentId }).setOptions({ skipTenant: true });
+  if (evt.paymentId && isValidObjectId(evt.paymentId)) found = await Payment.findById(evt.paymentId).setOptions(tenantBypassOptions());
+  if (!found && evt.paymentIntentId) found = await Payment.findOne({ providerPaymentIntentId: evt.paymentIntentId }).setOptions(tenantBypassOptions());
   if (!found) return "unmatched";
 
   const ctx = { companyId: String(found.companyId), userId: "system", role: "owner" as const };

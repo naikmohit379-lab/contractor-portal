@@ -1,0 +1,2 @@
+import { ResourceList } from "@/components/super-admin/ResourceList";
+export default function MeasurementsPage() { return <ResourceList title="RoofV measurement monitoring" endpoint="/measurements" columns={[{ label: "Contractor", key: "contractor.name" }, { label: "Project", key: "project.jobNumber" }, { label: "Provider", key: "provider" }, { label: "Status", key: "status" }, { label: "Review", key: "reviewStatus" }, { label: "Preliminary", key: "preliminary" }, { label: "Created", key: "createdAt" }, { label: "Provider error", key: "error" }]} />; }
