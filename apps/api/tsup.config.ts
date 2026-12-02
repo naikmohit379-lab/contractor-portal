@@ -23,6 +23,7 @@ export default defineConfig({
     "mongoose",
     "pino",
     "pino-http",
+    "qrcode",
     "zod",
   ],
   clean: true,
