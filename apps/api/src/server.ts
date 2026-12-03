@@ -1,13 +1,16 @@
 import mongoose from "mongoose";
 import { createApp } from "./app";
 import { env } from "./config/env";
+import { ensureMongoConnection } from "./database/connection";
 import { logger } from "./core/logger";
 
+const app = createApp();
+
 async function main() {
-  await mongoose.connect(env.MONGODB_URI);
+  await ensureMongoConnection();
   logger.info("MongoDB connected");
 
-  const server = createApp().listen(env.PORT, () => logger.info(`API listening on :${env.PORT}`));
+  const server = app.listen(env.PORT, () => logger.info("API listening on :" + env.PORT));
 
   const shutdown = async () => {
     server.close();
@@ -18,7 +21,14 @@ async function main() {
   process.on("SIGINT", shutdown);
 }
 
-main().catch((err) => {
-  logger.error({ err }, "failed to start");
-  process.exit(1);
-});
+// Vercel imports this as a request handler. Only the local process entrypoint
+// starts a listener.
+if (require.main === module) {
+  main().catch((err) => {
+    logger.error({ errorName: err instanceof Error ? err.name : "UnknownError" }, "failed to start");
+    process.exit(1);
+  });
+}
+
+// export = emits module.exports for the CommonJS Express runtime.
+export = app;
