@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+const { loggerError } = vi.hoisted(() => ({ loggerError: vi.fn() }));
+vi.mock("../core/logger", () => ({ logger: { error: loggerError } }));
+
 let connectionModule!: typeof import("./connection");
 
 beforeAll(async () => {
@@ -91,6 +94,148 @@ describe("MongoDB connection lifecycle", () => {
     expect(next).toHaveBeenCalledOnce();
     expect(ensureConnected).not.toHaveBeenCalled();
   });
+
+  it("classifies DNS resolution errors from nested driver errors", () => {
+    const error = {
+      name: "MongooseServerSelectionError",
+      cause: {
+        type: "Unknown",
+        servers: new Map([["hidden.example", { error: { name: "MongoNetworkError", code: "ENOTFOUND" } }]]),
+      },
+    };
+
+    expect(connectionModule.classifyMongoConnectionFailure(error).categories).toEqual(["dns_resolution"]);
+  });
+
+  it("classifies TCP/network connectivity errors", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({ name: "MongoNetworkError", code: "ECONNREFUSED" })
+        .categories,
+    ).toEqual(["tcp_network"]);
+  });
+
+  it("classifies TLS and certificate errors", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({
+        name: "MongoNetworkError",
+        code: "ERR_TLS_CERT_ALTNAME_INVALID",
+      }).categories,
+    ).toEqual(["tls_certificate"]);
+  });
+
+  it("classifies MongoDB authentication errors by safe driver codes", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({
+        name: "MongoServerError",
+        code: 18,
+        codeName: "AuthenticationFailed",
+      }).categories,
+    ).toEqual(["authentication"]);
+  });
+
+  it("classifies server-selection timeout when topology has no primary", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({
+        name: "MongooseServerSelectionError",
+        cause: { type: "ReplicaSetNoPrimary", servers: new Map() },
+      }).categories,
+    ).toEqual(["server_selection_timeout"]);
+  });
+
+  it("does not treat a generic timeout code alone as a TCP diagnosis", () => {
+    const diagnostic = connectionModule.classifyMongoConnectionFailure({
+      name: "MongooseServerSelectionError",
+      cause: {
+        type: "Unknown",
+        servers: new Map([
+          ["hidden.example", { error: { name: "MongoNetworkTimeoutError", code: "ETIMEDOUT" } }],
+        ]),
+      },
+    });
+
+    expect(diagnostic.categories).toEqual(["topology_discovery"]);
+    expect(diagnostic.categories).not.toContain("tcp_network");
+  });
+
+  it("classifies unknown topology as discovery without inferring a network cause", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({
+        name: "MongoServerSelectionError",
+        cause: { type: "Unknown", servers: new Map() },
+      }).categories,
+    ).toEqual(["topology_discovery"]);
+  });
+
+  it("uses an unknown category for unrecognized errors", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({
+        name: "UnexpectedError",
+        message: "do not inspect this message",
+      }),
+    ).toEqual({
+      errorName: "UnknownError",
+      categories: ["unknown"],
+      errorCodes: [],
+      topologyType: "Unavailable",
+      serverCount: 0,
+    });
+  });
+
+  it("follows nested causes for classification", () => {
+    expect(
+      connectionModule.classifyMongoConnectionFailure({
+        name: "Error",
+        cause: { name: "MongoNetworkError", code: "ECONNRESET" },
+      }).categories,
+    ).toEqual(["tcp_network"]);
+  });
+
+  it("logs only approved diagnostic fields and redacts secret-like driver details", async () => {
+    const error = {
+      name: "MongooseServerSelectionError",
+      message: "mongodb://fake-user:fake-password@fake-host.invalid/fake-db",
+      cause: {
+        type: "Unknown",
+        servers: new Map([
+          [
+            "fake-host.invalid",
+            {
+              error: {
+                name: "MongoNetworkError",
+                code: "ENOTFOUND",
+                message: "fake-user fake-password fake-host.invalid",
+                stack: "mongodb://fake-user:fake-password@fake-host.invalid/fake-db",
+              },
+            },
+          ],
+        ]),
+      },
+    };
+    const middleware = connectionModule.createMongoConnectionMiddleware(async () => {
+      throw error;
+    });
+    const json = vi.fn();
+    const response = { status: vi.fn().mockReturnThis(), json } as unknown as Response;
+
+    middleware({ path: "/api/v1/ready" } as Request, response, vi.fn());
+    await vi.waitFor(() => expect(json).toHaveBeenCalledOnce());
+
+    const loggedFields = loggerError.mock.calls.at(-1)?.[0];
+    expect(loggerError).toHaveBeenLastCalledWith(
+      {
+        errorName: "MongooseServerSelectionError",
+        categories: ["dns_resolution"],
+        errorCodes: ["ENOTFOUND"],
+        topologyType: "Unknown",
+        serverCount: 1,
+      },
+      "MongoDB connection unavailable",
+    );
+    expect(JSON.stringify(loggedFields ?? null)).not.toMatch(
+      /fake-user|fake-password|fake-host|fake-db|mongodb:\/\//,
+    );
+  });
+
   it("returns a generic 503 when MongoDB initialization fails", async () => {
     const middleware = connectionModule.createMongoConnectionMiddleware(async () => {
       throw new Error("connection unavailable");
